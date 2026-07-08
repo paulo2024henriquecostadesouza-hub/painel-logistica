@@ -1,0 +1,151 @@
+{% extends "panel/base.html" %}
+{% block title %}Depositar{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:0.75rem;">
+    <a href="{% url 'panel:wallet' %}" class="btn-icon"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h1 class="page-title">Depositar via Pix</h1>
+      <p class="page-subtitle" style="color:var(--text-tertiary);">Crédito confirmado em segundos</p>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:820px;">
+
+  <!-- Left: form -->
+  <div>
+    {% if not order %}
+    <div class="card">
+      <div class="card-header-custom">
+        <span class="card-title">Valor do Depósito</span>
+        <span class="badge badge-PAID"><i class="bi bi-lightning-charge-fill" style="font-size:0.55rem;margin-right:2px;"></i>Pix</span>
+      </div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label">Quanto deseja depositar?</label>
+            <div class="input-group">
+              <span class="input-addon">R$</span>
+              <input type="number" name="amount" step="0.01" min="10" max="50000"
+                     value="{{ form.amount.value|default:'' }}"
+                     class="form-control" placeholder="0,00"
+                     style="font-size:1.1rem;font-weight:800;">
+            </div>
+            {% if form.amount.errors %}
+              <p class="form-error"><i class="bi bi-exclamation-circle"></i> {{ form.amount.errors|join:", " }}</p>
+            {% endif %}
+            <p class="form-hint">Mínimo R$ 10,00 · Máximo R$ 50.000,00</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.4rem;margin-bottom:1.25rem;">
+            <button type="button" class="btn-secondary btn-sm" style="justify-content:center;"
+                    onclick="document.querySelector('[name=amount]').value='50'">R$ 50</button>
+            <button type="button" class="btn-secondary btn-sm" style="justify-content:center;"
+                    onclick="document.querySelector('[name=amount]').value='100'">R$ 100</button>
+            <button type="button" class="btn-secondary btn-sm" style="justify-content:center;"
+                    onclick="document.querySelector('[name=amount]').value='200'">R$ 200</button>
+            <button type="button" class="btn-secondary btn-sm" style="justify-content:center;"
+                    onclick="document.querySelector('[name=amount]').value='500'">R$ 500</button>
+          </div>
+
+          <button type="submit" class="btn-primary btn-full btn-lg">
+            <i class="bi bi-qr-code"></i> Gerar QR Code
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:0.75rem;">
+      <span class="alert-icon"><i class="bi bi-info-circle-fill"></i></span>
+      <div>
+        <strong>Como funciona?</strong><br>
+        <span style="font-size:0.78rem;">Gere o QR Code, pague com qualquer app de banco e o saldo é creditado automaticamente.</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if order %}
+    <div class="card">
+      <div class="card-header-custom">
+        <span class="card-title" style="color:#4ADE80;">
+          <i class="bi bi-check-circle-fill" style="margin-right:0.4rem;"></i>QR Code gerado
+        </span>
+      </div>
+      <div class="card-body">
+        <div style="background:var(--bg-elevated);border-radius:var(--radius-md);padding:1rem;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div>
+            <div class="text-xs" style="color:var(--text-tertiary);margin-bottom:4px;">Valor</div>
+            <div style="font-size:1.4rem;font-weight:800;color:var(--color-primary);">R$ {{ order.amount|floatformat:2 }}</div>
+          </div>
+          <div>
+            <div class="text-xs" style="color:var(--text-tertiary);margin-bottom:4px;">Expira em</div>
+            <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);">{{ order.expires_at|date:"d/m · H:i" }}</div>
+          </div>
+        </div>
+
+        {% if order.pix_copy_paste %}
+        <div class="form-group">
+          <label class="form-label">Pix Copia e Cola</label>
+          <div class="pix-code-box" id="pixCode" onclick="copyPix(this)">{{ order.pix_copy_paste }}</div>
+        </div>
+        <button onclick="copyPix(document.getElementById('pixCode'))" class="btn-secondary btn-full">
+          <i class="bi bi-clipboard"></i> Copiar código
+        </button>
+        {% endif %}
+
+        <div class="divider"></div>
+        <a href="{% url 'panel:deposit' %}" class="btn-ghost btn-full" style="justify-content:center;">
+          <i class="bi bi-arrow-repeat"></i> Gerar novo depósito
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: QR panel -->
+  <div style="display:flex;align-items:center;justify-content:center;">
+    {% if order %}
+      <div class="qr-wrapper">
+        <div class="text-xs" style="color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:1.25rem;">
+          Escaneie com o app do banco
+        </div>
+        {% if order.pix_qr_code %}
+          <img src="data:image/png;base64,{{ order.pix_qr_code }}" alt="QR Code Pix">
+        {% else %}
+          <div style="width:190px;height:190px;background:var(--bg-elevated);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;color:var(--text-tertiary);margin:0 auto;">
+            <i class="bi bi-qr-code" style="font-size:3rem;opacity:0.25;"></i>
+            <span class="text-xs">Use o código Copia e Cola</span>
+          </div>
+        {% endif %}
+        <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;gap:0.5rem;color:var(--text-tertiary);font-size:0.75rem;">
+          <i class="bi bi-shield-check" style="color:#4ADE80;"></i> Pagamento 100% seguro
+        </div>
+      </div>
+    {% else %}
+      <div style="text-align:center;color:var(--text-tertiary);">
+        <i class="bi bi-qr-code" style="font-size:6rem;opacity:0.07;display:block;margin-bottom:1.25rem;"></i>
+        <div class="text-sm">O QR Code aparecerá<br>aqui após gerar</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyPix(el) {
+  navigator.clipboard.writeText(el.innerText.trim()).then(() => {
+    const btns = document.querySelectorAll('[onclick*="copyPix"]');
+    btns.forEach(b => {
+      const orig = b.innerHTML;
+      b.innerHTML = '<i class="bi bi-clipboard-check"></i> Copiado!';
+      b.style.color = '#4ADE80';
+      setTimeout(() => { b.innerHTML = orig; b.style.color = ''; }, 2000);
+    });
+  });
+}
+</script>
+{% endblock %}

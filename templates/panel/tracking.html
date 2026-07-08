@@ -1,0 +1,121 @@
+{% extends "panel/base.html" %}
+{% block title %}Rastreio{% endblock %}
+
+{% block content %}
+
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Rastreio de Encomendas</h1>
+    <p class="page-subtitle">Atualização automática a cada 15 minutos</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:340px 1fr;gap:1.5rem;align-items:start;">
+
+  <!-- Add form -->
+  <div class="card">
+    <div class="card-header-custom">
+      <span class="card-title">Adicionar Rastreio</span>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Código de Rastreio</label>
+          <input type="text" name="tracking_code"
+                 value="{{ form.tracking_code.value|default:'' }}"
+                 class="form-control"
+                 placeholder="AA000000000BR"
+                 maxlength="30"
+                 style="text-transform:uppercase;font-family:monospace;letter-spacing:0.05em;"
+                 autofocus>
+          {% if form.tracking_code.errors %}
+            <p class="form-error"><i class="bi bi-exclamation-circle"></i> {{ form.tracking_code.errors|join:", " }}</p>
+          {% endif %}
+          <p class="form-hint">Formato Correios: 2 letras + 9 números + BR</p>
+        </div>
+        <button type="submit" class="btn-primary btn-full">
+          <i class="bi bi-plus-circle"></i> Adicionar e Rastrear
+        </button>
+      </form>
+
+      <div class="divider"></div>
+
+      <div style="background:var(--bg-subtle);border-radius:var(--radius-md);padding:1rem;">
+        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-tertiary);margin-bottom:0.75rem;">
+          Legenda de Status
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span class="badge badge-POSTED" style="font-size:0.68rem;">Postado</span>
+            <span class="text-xs text-muted">Aguardando coleta</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span class="badge badge-IN_TRANSIT" style="font-size:0.68rem;">Em Trânsito</span>
+            <span class="text-xs text-muted">Em deslocamento</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span class="badge badge-OUT_FOR_DELIVERY" style="font-size:0.68rem;">Saiu p/ Entrega</span>
+            <span class="text-xs text-muted">Com o entregador</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span class="badge badge-DELIVERED" style="font-size:0.68rem;">Entregue</span>
+            <span class="text-xs text-muted">Entrega confirmada</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shipment list -->
+  <div>
+    {% if shipments %}
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        {% for shipment in shipments %}
+          <a href="{% url 'panel:shipment-detail' shipment.id %}" class="shipment-card">
+            <div class="shipment-card-icon">
+              {% if shipment.current_status == 'DELIVERED' %}
+                <i class="bi bi-check-circle" style="color:#16A34A;"></i>
+              {% elif shipment.current_status == 'EXCEPTION' %}
+                <i class="bi bi-exclamation-triangle" style="color:#C2410C;"></i>
+              {% elif shipment.current_status == 'OUT_FOR_DELIVERY' %}
+                <i class="bi bi-bicycle" style="color:#B45309;"></i>
+              {% else %}
+                <i class="bi bi-box-seam"></i>
+              {% endif %}
+            </div>
+
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                <span style="font-family:monospace;font-size:0.9rem;font-weight:700;color:var(--text-primary);">{{ shipment.tracking_code }}</span>
+                <span class="badge badge-{{ shipment.current_status }}">{{ shipment.get_current_status_display }}</span>
+              </div>
+              <div class="text-xs text-muted mt-1" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+                {% if shipment.last_location %}
+                  <span><i class="bi bi-pin-map" style="margin-right:3px;"></i>{{ shipment.last_location }}</span>
+                {% endif %}
+                {% if shipment.last_event_at %}
+                  <span><i class="bi bi-clock" style="margin-right:3px;"></i>{{ shipment.last_event_at|date:"d/m/Y H:i" }}</span>
+                {% else %}
+                  <span><i class="bi bi-calendar3" style="margin-right:3px;"></i>Adicionado em {{ shipment.created_at|date:"d/m/Y" }}</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <i class="bi bi-chevron-right" style="color:var(--text-tertiary);flex-shrink:0;"></i>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card">
+        <div class="empty-state">
+          <i class="bi bi-geo-alt empty-state-icon"></i>
+          <div class="empty-state-title">Nenhuma encomenda rastreada</div>
+          <p class="empty-state-text">Adicione um código de rastreio ao lado para começar.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

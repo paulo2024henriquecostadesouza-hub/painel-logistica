@@ -1,0 +1,150 @@
+{% extends "panel/base.html" %}
+{% block title %}Cotação de Frete{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Cotação de Frete</h1>
+    <p class="page-subtitle" style="color:var(--text-tertiary);">PAC · SEDEX · Correios — tempo real</p>
+  </div>
+</div>
+
+<!-- Chips de serviço -->
+<div class="chip-row">
+  <span class="chip active"><i class="bi bi-truck"></i> Todos os serviços</span>
+  <span class="chip">PAC</span>
+  <span class="chip">SEDEX</span>
+  <span class="chip">SEDEX 10</span>
+  <span class="chip">SEDEX 12</span>
+</div>
+
+<div style="display:grid;grid-template-columns:340px 1fr;gap:1.5rem;align-items:start;">
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-header-custom">
+      <span class="card-title">Dados do Envio</span>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+          <div class="form-group">
+            <label class="form-label">CEP Origem</label>
+            <input type="text" name="origin_zip" value="{{ form.origin_zip.value|default:'' }}"
+                   class="form-control" placeholder="00000-000">
+            {% if form.origin_zip.errors %}<p class="form-error">{{ form.origin_zip.errors|join:", " }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">CEP Destino</label>
+            <input type="text" name="destination_zip" value="{{ form.destination_zip.value|default:'' }}"
+                   class="form-control" placeholder="00000-000">
+            {% if form.destination_zip.errors %}<p class="form-error">{{ form.destination_zip.errors|join:", " }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Peso (kg)</label>
+          <input type="number" name="weight_kg" value="{{ form.weight_kg.value|default:'' }}"
+                 class="form-control" placeholder="0.300" step="0.001" min="0.05">
+          {% if form.weight_kg.errors %}<p class="form-error">{{ form.weight_kg.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Dimensões (cm)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem;">
+            <div>
+              <input type="number" name="length_cm" value="{{ form.length_cm.value|default:'' }}"
+                     class="form-control" placeholder="Comp." step="0.1" min="1">
+              <p class="form-hint" style="text-align:center;">C</p>
+            </div>
+            <div>
+              <input type="number" name="width_cm" value="{{ form.width_cm.value|default:'' }}"
+                     class="form-control" placeholder="Larg." step="0.1" min="1">
+              <p class="form-hint" style="text-align:center;">L</p>
+            </div>
+            <div>
+              <input type="number" name="height_cm" value="{{ form.height_cm.value|default:'' }}"
+                     class="form-control" placeholder="Alt." step="0.1" min="1">
+              <p class="form-hint" style="text-align:center;">A</p>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full btn-lg">
+          <i class="bi bi-calculator"></i> Calcular
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div>
+    {% if quotes %}
+      <h2 class="section-heading" style="margin-bottom:1rem;">
+        {{ quotes|length }} opção{{ quotes|length|pluralize:",,ões" }} disponíve{{ quotes|length|pluralize:"l,is" }}
+      </h2>
+      <div style="display:flex;flex-direction:column;gap:0.6rem;margin-bottom:2rem;">
+        {% for quote in quotes %}
+          <div class="quote-result-card">
+            <div>
+              <div class="quote-service-badge">
+                <i class="bi bi-truck"></i> {{ quote.service_name|default:quote.service_code }}
+              </div>
+              <div class="text-xs" style="color:var(--text-secondary);">
+                {{ quote.origin_zip }} → {{ quote.destination_zip }} · {{ quote.weight_kg }}kg
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="quote-price">R$ {{ quote.final_price|floatformat:2 }}</div>
+              <div class="quote-days">
+                <i class="bi bi-calendar3" style="margin-right:3px;"></i>{{ quote.estimated_days }} dia{{ quote.estimated_days|pluralize }} útil{{ quote.estimated_days|pluralize }}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% elif form.is_bound and not form.errors %}
+      <div class="card" style="padding:3rem;text-align:center;">
+        <i class="bi bi-exclamation-triangle" style="font-size:2.5rem;color:var(--text-tertiary);opacity:0.3;display:block;margin-bottom:0.75rem;"></i>
+        <div style="font-weight:700;color:var(--text-secondary);">Nenhuma opção disponível</div>
+        <p class="text-sm" style="color:var(--text-tertiary);margin-top:0.3rem;">Verifique os CEPs e tente novamente.</p>
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:5rem 2rem;color:var(--text-tertiary);">
+        <i class="bi bi-truck" style="font-size:5rem;opacity:0.07;display:block;margin-bottom:1.25rem;"></i>
+        <div style="font-size:1rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.4rem;">Pronto para calcular</div>
+        <p class="text-sm">Preencha os dados ao lado.</p>
+      </div>
+    {% endif %}
+
+    {% if recent_quotes %}
+      <h2 class="section-heading" style="margin-bottom:1rem;">Histórico</h2>
+      <div class="card" style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Serviço</th>
+              <th>Rota</th>
+              <th>Prazo</th>
+              <th style="text-align:right;">Preço</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in recent_quotes %}
+            <tr>
+              <td><span class="badge badge-POSTED" style="font-size:0.65rem;">{{ q.service_code }}</span></td>
+              <td style="font-family:monospace;font-size:0.78rem;color:var(--text-secondary);">{{ q.origin_zip }} → {{ q.destination_zip }}</td>
+              <td class="text-xs" style="color:var(--text-secondary);">{{ q.estimated_days }}d</td>
+              <td style="text-align:right;font-weight:800;color:var(--color-primary);">R$ {{ q.final_price|floatformat:2 }}</td>
+              <td class="text-xs" style="color:var(--text-tertiary);">{{ q.created_at|date:"d/m/Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

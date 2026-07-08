@@ -1,0 +1,173 @@
+{% extends "panel/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Topbar -->
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Início</h1>
+    <p class="page-subtitle" style="color:var(--text-tertiary);">{{ user.full_name|default:user.email }}</p>
+  </div>
+  <a href="{% url 'panel:deposit' %}" class="btn-primary">
+    <i class="bi bi-plus-lg"></i> Adicionar Saldo
+  </a>
+</div>
+
+<!-- Filter chips (estilo YTM) -->
+<div class="chip-row">
+  <a href="{% url 'panel:dashboard' %}" class="chip active">Visão Geral</a>
+  <a href="{% url 'panel:freight' %}"   class="chip"><i class="bi bi-truck"></i> Frete</a>
+  <a href="{% url 'panel:tracking' %}"  class="chip"><i class="bi bi-geo-alt"></i> Rastreio</a>
+  <a href="{% url 'panel:wallet' %}"    class="chip"><i class="bi bi-wallet2"></i> Carteira</a>
+  <a href="{% url 'panel:deposit' %}"   class="chip"><i class="bi bi-qr-code"></i> Pix</a>
+</div>
+
+<!-- Balance + quick actions -->
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1rem;margin-bottom:2rem;">
+
+  <div class="balance-card">
+    <div class="balance-label">Saldo disponível</div>
+    <div class="balance-amount">R$&nbsp;{{ wallet.cached_balance|floatformat:2 }}</div>
+    <div class="balance-actions">
+      <a href="{% url 'panel:deposit' %}" class="btn-balance btn-balance-primary">
+        <i class="bi bi-plus-lg"></i> Depositar
+      </a>
+      <a href="{% url 'panel:wallet' %}" class="btn-balance btn-balance-white">
+        <i class="bi bi-list-ul"></i> Extrato
+      </a>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+    <a href="{% url 'panel:freight' %}" style="text-decoration:none;">
+      <div class="metric-card" style="height:100%;">
+        <div class="metric-icon metric-icon-blue"><i class="bi bi-truck"></i></div>
+        <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);">Cotar Frete</div>
+        <div class="text-xs" style="color:var(--text-tertiary);margin-top:2px;">PAC · SEDEX</div>
+      </div>
+    </a>
+    <a href="{% url 'panel:tracking' %}" style="text-decoration:none;">
+      <div class="metric-card" style="height:100%;">
+        <div class="metric-icon metric-icon-purple"><i class="bi bi-geo-alt"></i></div>
+        <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);">Rastrear</div>
+        <div class="text-xs" style="color:var(--text-tertiary);margin-top:2px;">Tempo real</div>
+      </div>
+    </a>
+    <a href="{% url 'panel:deposit' %}" style="text-decoration:none;">
+      <div class="metric-card" style="height:100%;">
+        <div class="metric-icon metric-icon-cyan"><i class="bi bi-qr-code"></i></div>
+        <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);">Pix</div>
+        <div class="text-xs" style="color:var(--text-tertiary);margin-top:2px;">Depósito instantâneo</div>
+      </div>
+    </a>
+    <a href="{% url 'panel:wallet' %}" style="text-decoration:none;">
+      <div class="metric-card" style="height:100%;">
+        <div class="metric-icon metric-icon-green"><i class="bi bi-bar-chart-line"></i></div>
+        <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);">Extrato</div>
+        <div class="text-xs" style="color:var(--text-tertiary);margin-top:2px;">Movimentações</div>
+      </div>
+    </a>
+  </div>
+
+</div>
+
+<!-- Seção: Últimas Movimentações -->
+<div style="margin-bottom:2rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+    <h2 class="section-heading">Últimas Movimentações</h2>
+    <a href="{% url 'panel:wallet' %}" class="btn-ghost btn-sm">Ver tudo <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  {% if recent_entries %}
+    <div class="card">
+      {% for entry in recent_entries %}
+        <div style="display:flex;align-items:center;gap:1rem;padding:0.9rem 1.25rem;{% if not forloop.last %}border-bottom:1px solid var(--border-color);{% endif %}transition:background var(--duration-sm);" onmouseover="this.style.background='var(--bg-elevated)'" onmouseout="this.style.background=''">
+          <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;{% if entry.entry_type == 'CREDIT' %}background:rgba(74,222,128,0.12);color:#4ADE80;{% else %}background:rgba(248,113,113,0.12);color:#F87171;{% endif %}">
+            <i class="bi {% if entry.entry_type == 'CREDIT' %}bi-arrow-down-circle-fill{% else %}bi-arrow-up-circle-fill{% endif %}" style="font-size:1rem;"></i>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);">{{ entry.get_reason_display }}</div>
+            <div class="text-xs" style="color:var(--text-tertiary);">{{ entry.created_at|date:"d/m/Y · H:i" }}</div>
+          </div>
+          <div style="font-size:0.92rem;font-weight:800;letter-spacing:-0.02em;{% if entry.entry_type == 'CREDIT' %}color:#4ADE80;{% else %}color:#F87171;{% endif %}">
+            {% if entry.entry_type == 'CREDIT' %}+{% else %}−{% endif %}R$&nbsp;{{ entry.amount|floatformat:2 }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><div class="empty-state">
+      <i class="bi bi-inbox empty-state-icon"></i>
+      <div class="empty-state-title">Nenhuma movimentação</div>
+      <p class="empty-state-text">Faça seu primeiro depósito para começar.</p>
+    </div></div>
+  {% endif %}
+</div>
+
+<!-- Seção: Remessas em Trânsito -->
+<div style="margin-bottom:2rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+    <h2 class="section-heading">Remessas em Trânsito</h2>
+    <a href="{% url 'panel:tracking' %}" class="btn-ghost btn-sm">Ver todas <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  {% if active_shipments %}
+    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+      {% for shipment in active_shipments %}
+        <a href="{% url 'panel:shipment-detail' shipment.id %}" class="shipment-card">
+          <div class="shipment-card-icon">
+            <i class="bi bi-box-seam" style="font-size:1rem;"></i>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:monospace;font-size:0.9rem;font-weight:700;color:var(--text-primary);">{{ shipment.tracking_code }}</div>
+            <div class="text-xs" style="color:var(--text-tertiary);margin-top:2px;">{{ shipment.last_location|default:"Aguardando atualização" }}</div>
+          </div>
+          <span class="badge badge-{{ shipment.current_status }}">{{ shipment.get_current_status_display }}</span>
+          <i class="bi bi-chevron-right" style="color:var(--text-tertiary);font-size:0.75rem;"></i>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><div class="empty-state">
+      <i class="bi bi-geo-alt empty-state-icon"></i>
+      <div class="empty-state-title">Nenhuma remessa ativa</div>
+    </div></div>
+  {% endif %}
+</div>
+
+<!-- Seção: Cotações Recentes -->
+{% if recent_quotes %}
+<div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+    <h2 class="section-heading">Cotações Recentes</h2>
+    <a href="{% url 'panel:freight' %}" class="btn-ghost btn-sm">Nova cotação <i class="bi bi-plus-lg"></i></a>
+  </div>
+  <div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Serviço</th>
+          <th>Rota</th>
+          <th>Prazo</th>
+          <th style="text-align:right;">Preço</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for q in recent_quotes %}
+        <tr>
+          <td><span class="badge badge-POSTED" style="font-size:0.68rem;">{{ q.service_code }}</span></td>
+          <td style="font-family:monospace;font-size:0.8rem;color:var(--text-secondary);">{{ q.origin_zip }} → {{ q.destination_zip }}</td>
+          <td class="text-sm" style="color:var(--text-secondary);">{{ q.estimated_days }}d</td>
+          <td style="text-align:right;font-weight:800;color:var(--color-primary);">R$ {{ q.final_price|floatformat:2 }}</td>
+          <td class="text-xs" style="color:var(--text-tertiary);">{{ q.created_at|date:"d/m/Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

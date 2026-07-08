@@ -1,0 +1,8 @@
+-r base.txt
+
+# Observabilidade
+sentry-sdk[django]==2.*
+
+# Storage de media (S3)
+django-storages[s3]==1.14.*
+boto3==1.34.*

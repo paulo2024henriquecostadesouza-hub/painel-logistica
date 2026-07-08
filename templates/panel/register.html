@@ -1,0 +1,87 @@
+{% extends "panel/base.html" %}
+{% block title %}Criar Conta{% endblock %}
+
+{% block auth_content %}
+<div class="auth-layout">
+  <div class="auth-brand">
+    <div>
+      <div class="auth-brand-logo">
+        <i class="bi bi-person-plus" style="color:#fff;font-size:1.2rem;"></i>
+      </div>
+      <h1 class="auth-brand-title">Comece em<br>menos de<br>2 minutos.</h1>
+      <p class="auth-brand-desc">Crie sua conta gratuitamente e tenha acesso imediato à plataforma.</p>
+      <ul class="auth-feature-list">
+        <li><span class="auth-feature-check"><i class="bi bi-check"></i></span>Sem taxa de cadastro</li>
+        <li><span class="auth-feature-check"><i class="bi bi-check"></i></span>Saldo disponível após depósito</li>
+        <li><span class="auth-feature-check"><i class="bi bi-check"></i></span>Suporte humanizado</li>
+        <li><span class="auth-feature-check"><i class="bi bi-check"></i></span>Integração completa com Correios</li>
+      </ul>
+    </div>
+    <div class="auth-brand-footer">© {{ tenant.name|default:"Logística" }} — Todos os direitos reservados</div>
+  </div>
+
+  <div class="auth-form-area">
+    <div class="auth-form-box" style="max-width:460px;">
+      <h2 class="auth-form-title">Criar conta</h2>
+      <p class="auth-form-subtitle">Preencha seus dados para começar</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error mb-2">
+          <span class="alert-icon"><i class="bi bi-x-circle-fill"></i></span>{{ form.non_field_errors|join:", " }}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label">Nome completo</label>
+          <input type="text" name="full_name" value="{{ form.full_name.value|default:'' }}"
+                 class="form-control" placeholder="João Silva" autofocus>
+          {% if form.full_name.errors %}<p class="form-error"><i class="bi bi-exclamation-circle"></i> {{ form.full_name.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input type="email" name="email" value="{{ form.email.value|default:'' }}"
+                 class="form-control" placeholder="seu@email.com">
+          {% if form.email.errors %}<p class="form-error"><i class="bi bi-exclamation-circle"></i> {{ form.email.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label class="form-label">CPF / CNPJ</label>
+            <input type="text" name="document" value="{{ form.document.value|default:'' }}"
+                   class="form-control" placeholder="000.000.000-00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Telefone</label>
+            <input type="text" name="phone" value="{{ form.phone.value|default:'' }}"
+                   class="form-control" placeholder="(11) 9 9999-9999">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <input type="password" name="password" class="form-control" placeholder="Mínimo 8 caracteres">
+          {% if form.password.errors %}<p class="form-error"><i class="bi bi-exclamation-circle"></i> {{ form.password.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirmar senha</label>
+          <input type="password" name="password_confirm" class="form-control" placeholder="Repita a senha">
+        </div>
+
+        <button type="submit" class="btn-primary btn-full btn-lg">
+          <i class="bi bi-person-check"></i> Criar conta
+        </button>
+      </form>
+
+      <div class="divider"></div>
+      <p class="text-sm" style="text-align:center;color:var(--text-tertiary);">
+        Já tem conta? <a href="{% url 'panel:login' %}" style="color:var(--color-primary);font-weight:600;">Entrar</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

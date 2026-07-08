@@ -1,0 +1,83 @@
+{% extends "panel/base.html" %}
+{% block title %}Carteira{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Carteira</h1>
+    <p class="page-subtitle" style="color:var(--text-tertiary);">Extrato completo · Ledger imutável</p>
+  </div>
+  <a href="{% url 'panel:deposit' %}" class="btn-primary">
+    <i class="bi bi-plus-lg"></i> Depositar
+  </a>
+</div>
+
+<!-- Balance -->
+<div style="margin-bottom:1.75rem;">
+  <div class="balance-card" style="max-width:400px;">
+    <div class="balance-label">Saldo disponível</div>
+    <div class="balance-amount">R$&nbsp;{{ wallet.cached_balance|floatformat:2 }}</div>
+    <div class="balance-actions">
+      <a href="{% url 'panel:deposit' %}" class="btn-balance btn-balance-primary">
+        <i class="bi bi-plus-lg"></i> Depositar via Pix
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Ledger -->
+<div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+    <h2 class="section-heading">Extrato</h2>
+    <div class="tab-bar">
+      <a href="{% url 'panel:wallet' %}"    class="tab-btn {% if not entry_type_filter %}active{% endif %}">Todos</a>
+      <a href="?tipo=CREDIT" class="tab-btn {% if entry_type_filter == 'CREDIT' %}active{% endif %}">Créditos</a>
+      <a href="?tipo=DEBIT"  class="tab-btn {% if entry_type_filter == 'DEBIT'  %}active{% endif %}">Débitos</a>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto;">
+    {% if entries %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Tipo</th>
+            <th>Descrição</th>
+            <th>Referência</th>
+            <th style="text-align:right;">Valor</th>
+            <th style="text-align:right;">Saldo após</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td class="text-xs" style="color:var(--text-tertiary);white-space:nowrap;">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span style="width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;{% if entry.entry_type == 'CREDIT' %}background:rgba(74,222,128,0.15);color:#4ADE80;{% else %}background:rgba(248,113,113,0.15);color:#F87171;{% endif %}">
+                  <i class="bi {% if entry.entry_type == 'CREDIT' %}bi-arrow-down{% else %}bi-arrow-up{% endif %}"></i>
+                </span>
+                <span class="text-xs" style="font-weight:600;{% if entry.entry_type == 'CREDIT' %}color:#4ADE80;{% else %}color:#F87171;{% endif %}">{{ entry.get_reason_display }}</span>
+              </div>
+            </td>
+            <td class="text-sm" style="color:var(--text-secondary);max-width:180px;" class="truncate">{{ entry.description|default:"—" }}</td>
+            <td style="font-family:monospace;font-size:0.68rem;color:var(--text-tertiary);">{{ entry.reference_id|default:"—"|truncatechars:16 }}</td>
+            <td style="text-align:right;font-weight:800;font-size:0.9rem;letter-spacing:-0.02em;{% if entry.entry_type == 'CREDIT' %}color:#4ADE80;{% else %}color:#F87171;{% endif %}">
+              {% if entry.entry_type == 'CREDIT' %}+{% else %}−{% endif %}R$&nbsp;{{ entry.amount|floatformat:2 }}
+            </td>
+            <td style="text-align:right;font-size:0.78rem;color:var(--text-tertiary);">R$&nbsp;{{ entry.balance_after|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-inbox empty-state-icon"></i>
+        <div class="empty-state-title">Nenhuma movimentação</div>
+        <p class="empty-state-text">Realize seu primeiro depósito para começar.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Painel{% endblock %} — {{ tenant.name|default:"Logística" }}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}">
+
+  {% if tenant and tenant.primary_color %}
+  <style>
+    :root {
+      --color-primary: {{ tenant.primary_color }};
+      --color-primary-soft: color-mix(in srgb, {{ tenant.primary_color }} 15%, transparent);
+    }
+  </style>
+  {% endif %}
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div id="app-wrapper">
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+
+    <div class="sidebar-header">
+      <a href="{% url 'panel:dashboard' %}" class="sidebar-logo">
+        <div class="sidebar-logo-icon">
+          {% if tenant.logo %}
+            <img src="{{ tenant.logo.url }}" alt="" style="width:20px;height:20px;object-fit:contain;border-radius:3px;">
+          {% else %}
+            <i class="bi bi-box-seam" style="color:#fff;font-size:0.9rem;"></i>
+          {% endif %}
+        </div>
+        <div>
+          <div class="sidebar-logo-text">{{ tenant.name|default:"Logística" }}</div>
+          <div class="sidebar-logo-sub">Painel Operacional</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="sidebar-nav">
+
+      <div class="sidebar-section-label">Principal</div>
+      <a href="{% url 'panel:dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2 sidebar-link-icon"></i> Dashboard
+      </a>
+
+      <div class="sidebar-section-label">Financeiro</div>
+      <a href="{% url 'panel:wallet' %}" class="sidebar-link {% if request.resolver_match.url_name == 'wallet' %}active{% endif %}">
+        <i class="bi bi-wallet2 sidebar-link-icon"></i> Carteira
+      </a>
+      <a href="{% url 'panel:deposit' %}" class="sidebar-link {% if request.resolver_match.url_name == 'deposit' %}active{% endif %}">
+        <i class="bi bi-plus-circle sidebar-link-icon"></i> Depositar
+      </a>
+
+      <div class="sidebar-section-label">Logística</div>
+      <a href="{% url 'panel:freight' %}" class="sidebar-link {% if request.resolver_match.url_name == 'freight' %}active{% endif %}">
+        <i class="bi bi-truck sidebar-link-icon"></i> Cotação de Frete
+      </a>
+      <a href="{% url 'panel:tracking' %}" class="sidebar-link {% if 'tracking' in request.resolver_match.url_name or 'shipment' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="bi bi-geo-alt sidebar-link-icon"></i> Rastreio
+      </a>
+
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">{{ user.email|first|upper }}</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">{{ user.full_name|default:"Usuário"|truncatechars:18 }}</div>
+          <div class="sidebar-user-email">{{ user.email|truncatechars:22 }}</div>
+        </div>
+        <form method="post" action="{% url 'panel:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-logout" title="Sair">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </nav>
+
+  <!-- MAIN -->
+  <main id="main-content">
+    {% if messages %}
+      <div style="margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.5rem;">
+        {% for msg in messages %}
+          {% if 'error' in msg.tags or 'danger' in msg.tags %}
+            <div class="alert alert-error"><span class="alert-icon"><i class="bi bi-x-circle-fill"></i></span>{{ msg }}</div>
+          {% elif 'success' in msg.tags %}
+            <div class="alert alert-success"><span class="alert-icon"><i class="bi bi-check-circle-fill"></i></span>{{ msg }}</div>
+          {% elif 'warning' in msg.tags %}
+            <div class="alert alert-warning"><span class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>{{ msg }}</div>
+          {% else %}
+            <div class="alert alert-info"><span class="alert-icon"><i class="bi bi-info-circle-fill"></i></span>{{ msg }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>
