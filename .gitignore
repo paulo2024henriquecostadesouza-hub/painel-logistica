@@ -40,3 +40,6 @@ htmlcov/
 # Celery
 celerybeat-schedule
 celerybeat.pid
+
+# Static collected (gerado pelo collectstatic)
+staticfiles/
